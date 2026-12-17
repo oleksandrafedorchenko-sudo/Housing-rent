@@ -209,7 +209,6 @@ namespace lab_07_Housing_rent
             Console.WriteLine($"  Усередині ChangeArrayElement: arr[0] = {arr[0]}");
         }
 
-
         static void RunExperiment()
         {
             int price = 50;
