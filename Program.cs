@@ -685,7 +685,6 @@ namespace lab_07_Housing_rent
             }
         }
 
-
         static double ReadDouble(string prompt, double min, double max)
         {
             while (true)
