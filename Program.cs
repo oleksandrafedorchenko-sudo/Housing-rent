@@ -622,6 +622,7 @@ namespace lab_07_Housing_rent
             }
         }
 
+
         static bool ReadBool(string prompt)
         {
             while (true)
