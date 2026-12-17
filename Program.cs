@@ -261,7 +261,6 @@ namespace lab_07_Housing_rent
             Console.WriteLine("Підсумкова величина: середня ціна за квадратний метр по районах.");
         }
 
-
         // Методи збирання та перевірки даних
         static string ReadText(string prompt)
         {
