@@ -35,7 +35,7 @@ namespace lab_07_Housing_rent
                         Pause();
                         break;
                     case "3":
-                        Console.WriteLine("Поки не зроблено.");
+                        ShowDistrictsTable();
                         Pause();
                         break;
                     case "0":
@@ -96,6 +96,64 @@ namespace lab_07_Housing_rent
                 double yearly = monthly * 12;
                 Console.WriteLine($"{area,12:F2} | {monthly,12:F2} | {yearly,14:F2}");
             }
+        }
+
+        // Пункт 3: Таблиця з двома входами (Рівень А + Б)
+        // Кількість оголошень за районами (рядки) та кількістю кімнат (стовпці)
+        static void ShowDistrictsTable()
+        {
+            Console.Write("Введіть кількість районів (рядків): ");
+            if (!int.TryParse(Console.ReadLine(), out int rows) || rows <= 0)
+            {
+                Console.WriteLine("Помилка! Кількість районів має бути додатним цілим числом.");
+                return;
+            }
+
+            Console.Write("Введіть кількість варіантів кімнатності (стовпців): ");
+            if (!int.TryParse(Console.ReadLine(), out int cols) || cols <= 0)
+            {
+                Console.WriteLine("Помилка! Кількість стовпців має бути додатним цілим числом.");
+                return;
+            }
+
+            Console.WriteLine("\n=== Зведена таблиця оголошень (Райони / Кімнати) ===");
+
+            int[] colTotals = new int[cols];
+            int grandTotal = 0;
+
+            // Шапка таблиці
+            Console.Write($"{"Район\\Кімн.",12}");
+            for (int c = 1; c <= cols; c++)
+            {
+                Console.Write($"{(c + "-кімн."),9}");
+            }
+            Console.WriteLine($"{"Всього",10}");
+
+            // Тіло таблиці (вкладені цикли)
+            for (int r = 1; r <= rows; r++)
+            {
+                int rowTotal = 0;
+                Console.Write($"{("Район " + r),12}");
+
+                for (int c = 1; c <= cols; c++)
+                {
+                    int adsCount = r + c; // умовна кількість оголошень
+                    rowTotal += adsCount;
+                    colTotals[c - 1] += adsCount;
+                    Console.Write($"{adsCount,9}");
+                }
+
+                grandTotal += rowTotal;
+                Console.WriteLine($"{rowTotal,10}");
+            }
+
+            // Рядок підсумків по стовпцях (Рівень Б)
+            Console.Write($"{"Разом",12}");
+            for (int c = 0; c < cols; c++)
+            {
+                Console.Write($"{colTotals[c],9}");
+            }
+            Console.WriteLine($"{grandTotal,10}");
         }
     }
 }
