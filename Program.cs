@@ -355,6 +355,7 @@ namespace lab_07_Housing_rent
             Console.WriteLine($"Завантажено користувачів: {userCount}.");
         }
 
+
         static void SaveRecords()
         {
             string path = PathTo("records.txt");
