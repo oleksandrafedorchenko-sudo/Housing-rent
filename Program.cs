@@ -649,6 +649,7 @@ namespace lab_07_Housing_rent
                 added++;
             }
 
+
             Console.WriteLine($"Додано районів: {distCount}. Додано тестових оголошень: {added}. Усього записів: {count}.");
         }
 
