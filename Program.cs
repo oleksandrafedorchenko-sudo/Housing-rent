@@ -41,10 +41,10 @@ namespace lab_07_Housing_rent
             while (running)
             {
                 Console.Clear();
-                Console.WriteLine("=== Оренда житла (Лабораторна №12) ===");
+                Console.WriteLine("=== Оренда житла (Лабораторна №13) ===");
                 Console.WriteLine("1 - Додати оголошення");
                 Console.WriteLine("2 - Показати всі оголошення таблицею");
-                Console.WriteLine("3 - Знайти оголошення (адреса / діапазон ціни)");
+                Console.WriteLine("3 - Знайти оголошення (адреса / район / діапазон ціни)");
                 Console.WriteLine("4 - Змінити оголошення за номером");
                 Console.WriteLine("5 - Видалити оголошення за номером");
                 Console.WriteLine("6 - Зведена таблиця (Райони × Місяці, 2D-масив)");
@@ -54,7 +54,7 @@ namespace lab_07_Housing_rent
                 Console.WriteLine("0 - Вихід");
                 Console.Write("Ваш вибір: ");
 
-                string choice = Console.ReadLine() ?? "";
+                string choice = Normalize(Console.ReadLine());
                 Console.WriteLine();
 
                 switch (choice)
@@ -106,6 +106,49 @@ namespace lab_07_Housing_rent
             }
         }
 
+        // ===================== РОБОТА З РЯДКАМИ (ЛАБ. №13) =====================
+        // Обрізає пробіли по краях та стискає подвійні пробіли всередині
+        static string Normalize(string input)
+        {
+            if (input == null) return "";
+            string result = input.Trim();
+            while (result.Contains("  "))
+            {
+                result = result.Replace("  ", " ");
+            }
+            return result;
+        }
+
+        // Обрізає задовге значення з трьома крапками (…) або доповнює пробілами до width
+        static string Fit(string value, int width)
+        {
+            if (value == null) value = "";
+            if (value.Length <= width) return value.PadRight(width);
+            return value.Substring(0, width - 1) + "…";
+        }
+
+        // Перевірка назви за змістом: тільки літери, пробіли, дефіси, апострофи; >= 2 літер
+        static bool LooksLikeName(string value)
+        {
+            if (value == null || value.Length < 2) return false;
+            int letterCount = 0;
+
+            for (int i = 0; i < value.Length; i++)
+            {
+                char c = value[i];
+                if (char.IsLetter(c))
+                {
+                    letterCount++;
+                }
+                else if (c != ' ' && c != '-' && c != '\'' && c != '’')
+                {
+                    return false;
+                }
+            }
+
+            return letterCount >= 2;
+        }
+
         // ===================== ДОВІДНИК "РАЙОНИ" =====================
         static string DistrictName(int id)
         {
@@ -132,25 +175,13 @@ namespace lab_07_Housing_rent
             Console.WriteLine("2 - Додати новий район");
             Console.WriteLine("3 - Вимкнути район (замість видалення)");
             Console.Write("Оберіть дію: ");
-            string sub = Console.ReadLine() ?? "";
+            string sub = Normalize(Console.ReadLine());
             Console.WriteLine();
 
-            if (sub == "1")
-            {
-                ShowDistricts(false);
-            }
-            else if (sub == "2")
-            {
-                AddDistrict();
-            }
-            else if (sub == "3")
-            {
-                DisableDistrict();
-            }
-            else
-            {
-                Console.WriteLine("Невірний вибір.");
-            }
+            if (sub == "1") ShowDistricts(false);
+            else if (sub == "2") AddDistrict();
+            else if (sub == "3") DisableDistrict();
+            else Console.WriteLine("Невірний вибір.");
         }
 
         static void ShowDistricts(bool onlyActive)
@@ -168,16 +199,12 @@ namespace lab_07_Housing_rent
             for (int i = 0; i < distCount; i++)
             {
                 if (onlyActive && !distActive[i]) continue;
-
                 string status = distActive[i] ? "активний" : "вимкнений";
-                Console.WriteLine($"{distIds[i],3} | {distNames[i],-22} | {status,-10}");
+                Console.WriteLine($"{distIds[i],3} | {Fit(distNames[i], 22)} | {status,-10}");
                 shown++;
             }
 
-            if (shown == 0)
-            {
-                Console.WriteLine("Немає активних районів.");
-            }
+            if (shown == 0) Console.WriteLine("Немає активних районів.");
         }
 
         static void AddDistrict()
@@ -188,10 +215,11 @@ namespace lab_07_Housing_rent
                 return;
             }
 
-            string name = ReadText("Назва району: ");
+            string name = ReadName("Назва району (тільки літери, дефіс, апостроф): ", 2, 40);
+
             for (int i = 0; i < distCount; i++)
             {
-                if (distNames[i].ToLower() == name.ToLower())
+                if (string.Equals(distNames[i], name, StringComparison.OrdinalIgnoreCase))
                 {
                     Console.WriteLine("Помилка! Такий район уже є в довіднику.");
                     return;
@@ -209,27 +237,13 @@ namespace lab_07_Housing_rent
 
         static void DisableDistrict()
         {
-            if (distCount == 0)
-            {
-                Console.WriteLine("Довідник порожній.");
-                return;
-            }
+            if (distCount == 0) { Console.WriteLine("Довідник порожній."); return; }
 
             ShowDistricts(false);
             int id = ReadInt("\nВведіть код району для вимкнення: ", 1, int.MaxValue);
             int idx = DistrictIndex(id);
-
-            if (idx == -1)
-            {
-                Console.WriteLine($"Району з кодом {id} не знайдено.");
-                return;
-            }
-
-            if (!distActive[idx])
-            {
-                Console.WriteLine("Цей район уже вимкнений.");
-                return;
-            }
+            if (idx == -1) { Console.WriteLine($"Району з кодом {id} не знайдено."); return; }
+            if (!distActive[idx]) { Console.WriteLine("Цей район уже вимкнений."); return; }
 
             distActive[idx] = false;
             Console.WriteLine($"Район «{distNames[idx]}» вимкнено (існуючі записи зберегли його назву).");
@@ -244,33 +258,22 @@ namespace lab_07_Housing_rent
             {
                 int id = ReadInt("Оберіть код району: ", 1, int.MaxValue);
                 int idx = DistrictIndex(id);
-                if (idx != -1 && distActive[idx])
-                {
-                    return id;
-                }
+                if (idx != -1 && distActive[idx]) return id;
                 Console.WriteLine("Помилка! Оберіть існуючий та активний код району зі списку.");
             }
         }
 
-        // ===================== ЗВЕДЕНА ТАБЛИЦЯ (2D-МАСИВ, РІВЕНЬ Б) =====================
+        // ===================== ЗВЕДЕНА ТАБЛИЦЯ (2D-МАСИВ) =====================
         static void ShowPivotTableMenu()
         {
-            if (distCount == 0)
-            {
-                Console.WriteLine("Довідник районів порожній. Спочатку додайте райони (пункт 7 або 8).");
-                return;
-            }
-            if (count == 0)
-            {
-                Console.WriteLine("Сховище оголошень порожнє. Спочатку додайте записи.");
-                return;
-            }
+            if (distCount == 0) { Console.WriteLine("Довідник районів порожній."); return; }
+            if (count == 0) { Console.WriteLine("Сховище оголошень порожнє."); return; }
 
             Console.WriteLine("=== Зведена таблиця (Райони × Місяці) ===");
             Console.WriteLine("1 - Кількість оголошень");
             Console.WriteLine("2 - Сума цін оренди (грн)");
             Console.Write("Оберіть режим: ");
-            string modeChoice = Console.ReadLine() ?? "";
+            string modeChoice = Normalize(Console.ReadLine());
             Console.WriteLine();
 
             bool sumPrices = (modeChoice == "2");
@@ -278,40 +281,30 @@ namespace lab_07_Housing_rent
             PrintPivotTable(grid, sumPrices);
         }
 
-        // Побудова сітки (нічого не виводить — тільки рахує і повертає 2D-масив)
         static double[,] BuildGrid(bool sumPrices)
         {
             double[,] grid = new double[distCount, 12];
-
             for (int k = 0; k < count; k++)
             {
                 int row = DistrictIndex(districtIds[k]);
-                int col = publishedDates[k].Month - 1; // місяць 1..12 -> індекс 0..11
-
+                int col = publishedDates[k].Month - 1;
                 if (row >= 0 && col >= 0 && col < 12)
                 {
                     grid[row, col] += sumPrices ? prices[k] : 1;
                 }
             }
-
             return grid;
         }
 
-        // Виведення зведеної таблиці з підсумками по рядках, стовпцях і перевіркою збігу
         static void PrintPivotTable(double[,] grid, bool sumPrices)
         {
             int rows = grid.GetLength(0);
             int cols = grid.GetLength(1);
-
             string title = sumPrices ? "Сума цін оренди (грн)" : "Кількість оголошень";
             Console.WriteLine($"=== Зведена таблиця: {title} ===");
 
-            // Заголовок стовпців (місяці 1..12 + Разом)
             Console.Write($"{"Район",-16}");
-            for (int m = 1; m <= cols; m++)
-            {
-                Console.Write($"{m,7}");
-            }
+            for (int m = 1; m <= cols; m++) Console.Write($"{m,7}");
             Console.WriteLine($"{"Разом",10}");
             Console.WriteLine(new string('-', 16 + cols * 7 + 10));
 
@@ -320,53 +313,33 @@ namespace lab_07_Housing_rent
 
             for (int i = 0; i < rows; i++)
             {
-                double rowTotal = 0; // обов'язково всередині зовнішнього циклу!
-                Console.Write($"{distNames[i],-16}");
-
+                double rowTotal = 0;
+                Console.Write($"{Fit(distNames[i], 15)} ");
                 for (int j = 0; j < cols; j++)
                 {
                     double val = grid[i, j];
                     rowTotal += val;
                     colTotals[j] += val;
-
-                    if (sumPrices)
-                        Console.Write($"{val,7:F0}");
-                    else
-                        Console.Write($"{(int)val,7}");
+                    Console.Write(sumPrices ? $"{val,7:F0}" : $"{(int)val,7}");
                 }
-
                 sumOfRowTotals += rowTotal;
-                if (sumPrices)
-                    Console.WriteLine($"{rowTotal,10:F0}");
-                else
-                    Console.WriteLine($"{(int)rowTotal,10}");
+                Console.WriteLine(sumPrices ? $"{rowTotal,10:F0}" : $"{(int)rowTotal,10}");
             }
 
             Console.WriteLine(new string('-', 16 + cols * 7 + 10));
-
-            // Підсумковий рядок по стовпцях
             double sumOfColTotals = 0;
             Console.Write($"{"Разом",-16}");
             for (int j = 0; j < cols; j++)
             {
                 sumOfColTotals += colTotals[j];
-                if (sumPrices)
-                    Console.Write($"{colTotals[j],7:F0}");
-                else
-                    Console.Write($"{(int)colTotals[j],7}");
+                Console.Write(sumPrices ? $"{colTotals[j],7:F0}" : $"{(int)colTotals[j],7}");
             }
-
-            if (sumPrices)
-                Console.WriteLine($"{sumOfColTotals,10:F0}");
-            else
-                Console.WriteLine($"{(int)sumOfColTotals,10}");
-
-            // Перевірка збігу сум
+            Console.WriteLine(sumPrices ? $"{sumOfColTotals,10:F0}" : $"{(int)sumOfColTotals,10}");
             Console.WriteLine($"\nПеревірка: сума рядків = {sumOfRowTotals:F0}, сума стовпців = {sumOfColTotals:F0} " +
                               $"(збіг: {(Math.Abs(sumOfRowTotals - sumOfColTotals) < 0.001 ? "ТАК" : "НІ")}).");
         }
 
-        // ===================== ОСНОВНІ ОПЕРАЦІЇ (CRUD) =====================
+        // ===================== ОСНОВНІ ОПЕРАЦІЇ (CRUD + ПОШУК РІВНЯ Б) =====================
         static int FindIndexById(int[] idArr, int currentCount, int id)
         {
             for (int i = 0; i < currentCount; i++)
@@ -378,11 +351,7 @@ namespace lab_07_Housing_rent
 
         static void AddListing()
         {
-            if (count == Capacity)
-            {
-                Console.WriteLine("Сховище заповнене! Видаліть зайві записи.");
-                return;
-            }
+            if (count == Capacity) { Console.WriteLine("Сховище заповнене!"); return; }
 
             bool hasActive = false;
             for (int i = 0; i < distCount; i++)
@@ -391,12 +360,12 @@ namespace lab_07_Housing_rent
             }
             if (!hasActive)
             {
-                Console.WriteLine("Немає жодного активного району! Спочатку додайте район у довіднику (пункт 7 або 8).");
+                Console.WriteLine("Немає жодного активного району! Спочатку додайте район (пункт 7 або 8).");
                 return;
             }
 
             Console.WriteLine("=== Додавання нового оголошення ===");
-            string address = ReadText("Адреса: ");
+            string address = ReadText("Адреса (від 3 до 60 символів): ", 3, 60);
             int roomCount = ReadInt("Кількість кімнат (1-10): ", 1, 10);
             double area = ReadDouble("Площа (кв.м, 10-500): ", 10, 500);
             int floor = ReadInt("Поверх (1-30): ", 1, 30);
@@ -417,23 +386,15 @@ namespace lab_07_Housing_rent
 
             count++;
             nextId++;
-
             Console.WriteLine($"\nДодано оголошення №{ids[count - 1]} (район: {DistrictName(districtId)}).");
         }
 
         static void ShowAllListings()
         {
-            if (count == 0)
-            {
-                Console.WriteLine("Записів поки немає.");
-                return;
-            }
+            if (count == 0) { Console.WriteLine("Записів поки немає."); return; }
 
             PrintTableHeader();
-            for (int i = 0; i < count; i++)
-            {
-                PrintRow(i);
-            }
+            for (int i = 0; i < count; i++) PrintRow(i);
             Console.WriteLine(new string('-', 104));
             Console.WriteLine($"Всього записів: {count}.");
         }
@@ -446,50 +407,77 @@ namespace lab_07_Housing_rent
             Console.WriteLine(new string('-', 104));
         }
 
+        // Використовуємо Fit(), щоб таблиця не роз'їжджалася від довгих назв
         static void PrintRow(int i)
         {
             string rentedMark = isRented[i] ? "так" : "ні";
             string dName = DistrictName(districtIds[i]);
             Console.WriteLine(
-                $"{ids[i],3} | {addresses[i],-22} | {rooms[i],5} | {areas[i],7:F1} | {floors[i],4} | {prices[i],10:F2} | {publishedDates[i]:dd.MM.yyyy} | {rentedMark,5} | {dName,-14}"
+                $"{ids[i],3} | {Fit(addresses[i], 22)} | {rooms[i],5} | {areas[i],7:F1} | {floors[i],4} | {prices[i],10:F2} | {publishedDates[i]:dd.MM.yyyy} | {rentedMark,5} | {Fit(dName, 14)}"
             );
         }
 
         static void SearchListingsMenu()
         {
-            if (count == 0)
-            {
-                Console.WriteLine("Сховище порожнє. Нічого шукати.");
-                return;
-            }
+            if (count == 0) { Console.WriteLine("Сховище порожнє. Нічого шукати."); return; }
 
             Console.WriteLine("=== Пошук оголошень ===");
-            Console.WriteLine("1 - За частиною адреси");
+            Console.WriteLine("1 - За текстом (у всіх текстових полях: адреса + район, без регістру)");
             Console.WriteLine("2 - За діапазоном ціни (від / до)");
             Console.Write("Оберіть тип пошуку: ");
-            string sub = Console.ReadLine() ?? "";
+            string sub = Normalize(Console.ReadLine());
             Console.WriteLine();
 
-            if (sub == "1") SearchByAddress();
+            if (sub == "1") SearchAcrossAllTextFields();
             else if (sub == "2") SearchByPriceRange();
             else Console.WriteLine("Невірний вибір.");
         }
 
-        static void SearchByAddress()
+        // РІВЕНЬ Б: пошук по всіх текстових полях + перемикач (будь-де / з початку) + вказання поля збігу
+        static void SearchAcrossAllTextFields()
         {
-            string query = ReadText("Введіть частину адреси для пошуку: ");
+            Console.WriteLine("Режим пошуку:");
+            Console.WriteLine("1 - Будь-де в рядку (IndexOf)");
+            Console.WriteLine("2 - Тільки з початку значення (StartsWith)");
+            Console.Write("Оберіть режим: ");
+            bool fromStart = (Normalize(Console.ReadLine()) == "2");
+
+            Console.Write("Введіть пошуковий запит: ");
+            string query = Normalize(Console.ReadLine());
+            if (query.Length == 0)
+            {
+                Console.WriteLine("Порожній запит — нічого шукати.");
+                return;
+            }
+
             int found = 0;
             for (int i = 0; i < count; i++)
             {
-                if (addresses[i].Contains(query))
+                string dName = DistrictName(districtIds[i]);
+                bool matchAddress = fromStart
+                    ? addresses[i].StartsWith(query, StringComparison.OrdinalIgnoreCase)
+                    : addresses[i].IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+
+                bool matchDistrict = fromStart
+                    ? dName.StartsWith(query, StringComparison.OrdinalIgnoreCase)
+                    : dName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+
+                if (matchAddress || matchDistrict)
                 {
-                    if (found == 0) PrintTableHeader();
+                    if (found == 0)
+                    {
+                        PrintTableHeader();
+                    }
                     PrintRow(i);
+                    string where = (matchAddress && matchDistrict) ? "адреса, район"
+                                 : matchAddress ? "адреса" : "район";
+                    Console.WriteLine($"    -> збіг у полі: {where}");
                     found++;
                 }
             }
 
-            if (found == 0) Console.WriteLine($"За запитом \"{query}\" нічого не знайдено.");
+            if (found == 0)
+                Console.WriteLine($"За запитом «{query}» нічого не знайдено.");
             else
             {
                 Console.WriteLine(new string('-', 104));
@@ -501,11 +489,7 @@ namespace lab_07_Housing_rent
         {
             double from = ReadDouble("Мінімальна ціна (від): ", 0, 1000000);
             double to = ReadDouble("Максимальна ціна (до): ", 0, 1000000);
-            if (from > to)
-            {
-                Console.WriteLine("Помилка! Нижня межа не може бути більшою за верхню.");
-                return;
-            }
+            if (from > to) { Console.WriteLine("Помилка! Нижня межа не може бути більшою за верхню."); return; }
 
             int found = 0;
             for (int i = 0; i < count; i++)
@@ -537,12 +521,18 @@ namespace lab_07_Housing_rent
             Console.WriteLine($"\n=== Редагування оголошення №{ids[index]} (Enter — без змін) ===");
 
             Console.Write($"Адреса [{addresses[index]}]: ");
-            string input = Console.ReadLine() ?? "";
-            if (input.Trim().Length > 0) addresses[index] = input.Trim();
+            string input = Normalize(Console.ReadLine());
+            if (input.Length > 0)
+            {
+                if (input.Length >= 3 && input.Length <= 60)
+                    addresses[index] = input;
+                else
+                    Console.WriteLine("Адреса має бути від 3 до 60 символів, залишено попередню.");
+            }
 
             Console.Write($"Ціна за місяць [{prices[index]:F2}]: ");
-            input = Console.ReadLine() ?? "";
-            if (input.Trim().Length > 0 && double.TryParse(input.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out double np) && np >= 100 && np <= 100000)
+            string priceInput = Normalize(Console.ReadLine());
+            if (priceInput.Length > 0 && double.TryParse(priceInput.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out double np) && np >= 100 && np <= 100000)
                 prices[index] = np;
 
             Console.WriteLine($"Оголошення №{ids[index]} оновлено.");
@@ -557,7 +547,7 @@ namespace lab_07_Housing_rent
             if (index == -1) { Console.WriteLine($"Оголошення №{id} немає."); return; }
 
             Console.Write($"Справді видалити оголошення №{id} ({addresses[index]})? (так/ні): ");
-            if ((Console.ReadLine() ?? "").Trim().ToLower() != "так")
+            if (Normalize(Console.ReadLine()).ToLower() != "так")
             {
                 Console.WriteLine("Видалення скасовано.");
                 return;
@@ -607,7 +597,6 @@ namespace lab_07_Housing_rent
 
         static void SeedTestData()
         {
-            // Додаємо 4 тестові райони, якщо довідник порожній
             if (distCount == 0)
             {
                 string[] sampleDists = { "Центр", "Новий", "Минай", "БАМ" };
@@ -623,7 +612,7 @@ namespace lab_07_Housing_rent
             string[] sampleAddresses = {
                 "вул. Свободи, 12",
                 "вул. Корзо, 5",
-                "вул. Минайська, 34",
+                "вул. Минайська, 34, квартира з великим балконом і ремонтом",
                 "вул. Капушанська, 78",
                 "вул. Заньковецької, 9",
                 "вул. Грушевського, 41"
@@ -660,18 +649,37 @@ namespace lab_07_Housing_rent
                 added++;
             }
 
-            Console.WriteLine($"Додано районів у довідник: {distCount}. Додано тестових оголошень: {added}. Усього записів: {count}.");
+            Console.WriteLine($"Додано районів: {distCount}. Додано тестових оголошень: {added}. Усього записів: {count}.");
         }
 
-        // Методи введення з валідацією
-        static string ReadText(string prompt)
+        // Методи введення з нормалізацією та перевіркою
+        static string ReadText(string prompt, int minLength, int maxLength)
         {
             while (true)
             {
                 Console.Write(prompt);
-                string input = (Console.ReadLine() ?? "").Trim();
-                if (input.Length > 0) return input;
-                Console.WriteLine("Помилка! Рядок не може бути порожнім.");
+                string value = Normalize(Console.ReadLine());
+                if (value.Length < minLength)
+                {
+                    Console.WriteLine($"Треба щонайменше {minLength} символи.");
+                    continue;
+                }
+                if (value.Length > maxLength)
+                {
+                    Console.WriteLine($"Не більше {maxLength} символів.");
+                    continue;
+                }
+                return value;
+            }
+        }
+
+        static string ReadName(string prompt, int minLength, int maxLength)
+        {
+            while (true)
+            {
+                string value = ReadText(prompt, minLength, maxLength);
+                if (LooksLikeName(value)) return value;
+                Console.WriteLine("Помилка! Дозволені лише літери, пробіли, дефіси та апострофи (щонайменше 2 літери).");
             }
         }
 
@@ -680,7 +688,7 @@ namespace lab_07_Housing_rent
             while (true)
             {
                 Console.Write(prompt);
-                if (int.TryParse(Console.ReadLine() ?? "", out int v) && v >= min && v <= max) return v;
+                if (int.TryParse(Normalize(Console.ReadLine()), out int v) && v >= min && v <= max) return v;
                 Console.WriteLine($"Потрібне ціле число від {min} до {max}.");
             }
         }
@@ -690,7 +698,7 @@ namespace lab_07_Housing_rent
             while (true)
             {
                 Console.Write(prompt);
-                string input = (Console.ReadLine() ?? "").Replace(',', '.');
+                string input = Normalize(Console.ReadLine()).Replace(',', '.');
                 if (double.TryParse(input, NumberStyles.Any, CultureInfo.InvariantCulture, out double v) && v >= min && v <= max) return v;
                 Console.WriteLine($"Потрібне число від {min} до {max}.");
             }
@@ -701,7 +709,7 @@ namespace lab_07_Housing_rent
             while (true)
             {
                 Console.Write(prompt);
-                if (DateTime.TryParseExact(Console.ReadLine() ?? "", "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime d)) return d;
+                if (DateTime.TryParseExact(Normalize(Console.ReadLine()), "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime d)) return d;
                 Console.WriteLine("Помилка! Формат: дд.мм.рррр (наприклад, 18.12.2026).");
             }
         }
@@ -711,7 +719,7 @@ namespace lab_07_Housing_rent
             while (true)
             {
                 Console.Write(prompt);
-                string input = (Console.ReadLine() ?? "").Trim().ToLower();
+                string input = Normalize(Console.ReadLine()).ToLower();
                 if (input == "так") return true;
                 if (input == "ні") return false;
                 Console.WriteLine("Помилка! Введіть 'так' або 'ні'.");
