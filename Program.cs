@@ -648,7 +648,6 @@ namespace lab_07_Housing_rent
         }
 
         static void ShowAllListings()
-
         {
             if (count == 0) { Console.WriteLine("Записів поки немає."); return; }
 
