@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "lab_07_Housing rent": {
+      "commandName": "Project"
+    },
+    "Container (Dockerfile)": {
+      "commandName": "Docker"
+    }
+  }
+}
