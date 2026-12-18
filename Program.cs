@@ -31,7 +31,7 @@ namespace lab_07_Housing_rent
                         Pause();
                         break;
                     case "2":
-                        Console.WriteLine("Поки не зроблено.");
+                        ShowRentTabulation();
                         Pause();
                         break;
                     case "3":
@@ -75,6 +75,27 @@ namespace lab_07_Housing_rent
             Console.WriteLine(" - bool чи здано");
             Console.WriteLine(" - int код району (з довідника)");
             Console.WriteLine("Підсумкова величина: середня ціна за квадратний метр по районах.");
+        }
+
+        // Пункт 2: Табулювання функції (Рівень А)
+        // Залежність місячної вартості оренди від площі квартири
+        static void ShowRentTabulation()
+        {
+            Console.WriteLine("=== Розрахунок орієнтовної оренди від площі ===");
+            Console.WriteLine($"{"Площа (кв.м)",12} | {"Міс. ціна",12} | {"Річна ціна",14}");
+            Console.WriteLine(new string('-', 44));
+
+            double from = 30.0;
+            double to = 70.0;
+            double step = 5.0; // 9 рядків (від 30 до 70 кв.м)
+            double pricePerSqM = 280.0; // умовна ціна за 1 кв.м (грн)
+
+            for (double area = from; area <= to + 1e-9; area += step)
+            {
+                double monthly = area * pricePerSqM;
+                double yearly = monthly * 12;
+                Console.WriteLine($"{area,12:F2} | {monthly,12:F2} | {yearly,14:F2}");
+            }
         }
     }
 }
